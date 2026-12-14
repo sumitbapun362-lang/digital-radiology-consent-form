@@ -1,0 +1,6 @@
+{
+  "name": "Radiology e-Consent",
+  "description": "Tablet prototype for hospital Radiology Department digital consent forms, safety checklists, multilingual patient explainers, and simulated e-signature.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
