@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Lock, ShieldCheck, UserPlus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  DEMO_ADMIN_CREDENTIALS,
+  DEMO_SIGNIN_CREDENTIALS,
+  DEMO_SIGNUP_STAFF,
+} from '../data/demoSampleData';
 import { validateStaffSignUp } from '../utils/rules';
 
 type AuthTab = 'signin' | 'signup' | 'admin';
@@ -210,19 +215,51 @@ export function StaffLogin() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="w-full min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold text-base rounded-lg transition-colors"
-              >
-                Sign in to Staff Console
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  data-testid="fill-demo-signin"
+                  onClick={() => {
+                    setUsername(DEMO_SIGNIN_CREDENTIALS.username);
+                    setPassword(DEMO_SIGNIN_CREDENTIALS.password);
+                    setSignInError('');
+                  }}
+                  className="min-h-[56px] px-5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-sm rounded-lg transition-colors whitespace-nowrap"
+                >
+                  Fill Demo Credentials
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold text-base rounded-lg transition-colors"
+                >
+                  Sign in to Staff Console
+                </button>
+              </div>
             </form>
           </section>
         )}
 
         {activeTab === 'signup' && (
           <section aria-label="Create New Account" className="space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Create New Account</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-slate-900">Create New Account</h2>
+              <button
+                type="button"
+                data-testid="fill-demo-signup"
+                onClick={() => {
+                  setEmployeeId(DEMO_SIGNUP_STAFF.employeeId);
+                  setName(DEMO_SIGNUP_STAFF.name);
+                  setDesignation(DEMO_SIGNUP_STAFF.designation);
+                  setSignUpPassword(DEMO_SIGNUP_STAFF.password);
+                  setConfirmPassword(DEMO_SIGNUP_STAFF.confirmPassword);
+                  setSignUpError('');
+                  setSignUpSuccess('');
+                }}
+                className="min-h-[44px] px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-xs rounded-lg transition-colors"
+              >
+                Fill Demo Account
+              </button>
+            </div>
 
             <form onSubmit={handleSignUpSubmit} className="space-y-4" noValidate>
               <div className="grid grid-cols-2 gap-4">
@@ -410,12 +447,26 @@ export function StaffLogin() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="w-full min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold text-base rounded-lg transition-colors"
-              >
-                Sign in to Admin Section
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  data-testid="fill-demo-admin"
+                  onClick={() => {
+                    setAdminUsername(DEMO_ADMIN_CREDENTIALS.username);
+                    setAdminPassword(DEMO_ADMIN_CREDENTIALS.password);
+                    setAdminError('');
+                  }}
+                  className="min-h-[56px] px-5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-sm rounded-lg transition-colors whitespace-nowrap"
+                >
+                  Fill Demo Admin
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold text-base rounded-lg transition-colors"
+                >
+                  Sign in to Admin Section
+                </button>
+              </div>
             </form>
           </section>
         )}

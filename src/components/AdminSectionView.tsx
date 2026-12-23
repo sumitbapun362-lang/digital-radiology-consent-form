@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_ADMIN_CREDENTIALS } from '../data/demoSampleData';
 import { SignUpApprovalStatus } from '../types/consent';
 import { formatDateTimeDDMMYYYY } from '../utils/rules';
 
@@ -142,12 +143,25 @@ export function AdminSectionView() {
               </div>
             )}
 
-            <button
-              type="submit"
-              className="w-full min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg text-base"
-            >
-              Sign in as Admin
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminUser(DEMO_ADMIN_CREDENTIALS.username);
+                  setAdminPassword(DEMO_ADMIN_CREDENTIALS.password);
+                  setAdminLoginError('');
+                }}
+                className="min-h-[56px] px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-semibold text-sm rounded-lg whitespace-nowrap"
+              >
+                Fill Demo Admin
+              </button>
+              <button
+                type="submit"
+                className="flex-1 min-h-[56px] bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg text-base"
+              >
+                Sign in as Admin
+              </button>
+            </div>
           </form>
 
           <p className="text-xs text-slate-500 pt-2 border-t border-slate-200">

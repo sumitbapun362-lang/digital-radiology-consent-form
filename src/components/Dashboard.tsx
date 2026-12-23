@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileText, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, FileText, Search, XCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ConsentSession, SessionStatus } from '../types/consent';
 import { evaluateRedAlerts, formatDateTimeDDMMYYYY } from '../utils/rules';
@@ -8,6 +8,8 @@ const STATUS_FILTERS: Array<'All' | SessionStatus> = [
   'All',
   'Draft',
   'Awaiting doctor review',
+  'Pending',
+  'Rejected',
   'Signed',
 ];
 
@@ -39,6 +41,8 @@ export function Dashboard() {
     return {
       total: sessions.length,
       review: sessions.filter((s) => s.status === 'Awaiting doctor review').length,
+      pending: sessions.filter((s) => s.status === 'Pending').length,
+      rejected: sessions.filter((s) => s.status === 'Rejected').length,
       signed: sessions.filter((s) => s.status === 'Signed').length,
     };
   }, [sessions]);
@@ -46,7 +50,11 @@ export function Dashboard() {
   const openSession = (session: ConsentSession) => {
     if (session.status === 'Signed') {
       navigateTo('signed_outputs', session.id);
-    } else if (session.status === 'Awaiting doctor review') {
+    } else if (
+      session.status === 'Awaiting doctor review' ||
+      session.status === 'Pending' ||
+      session.status === 'Rejected'
+    ) {
       navigateTo('doctor_review', session.id);
     } else {
       navigateTo('session_clinical', session.id);
@@ -55,6 +63,22 @@ export function Dashboard() {
 
   const renderStatusLabel = (session: ConsentSession) => {
     const alertCount = evaluateRedAlerts(session, redAlertConfig).length;
+    if (session.status === 'Rejected') {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-semibold text-red-700">
+          <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Rejected</span>
+        </span>
+      );
+    }
+    if (session.status === 'Pending') {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-semibold text-amber-700">
+          <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Pending</span>
+        </span>
+      );
+    }
     if (session.status === 'Awaiting doctor review') {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs xl:text-sm font-semibold text-red-700">
@@ -85,7 +109,7 @@ export function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Consent Sessions</h1>
           <p className="text-sm text-slate-600 mt-1">
-            {counts.total} total sessions · {counts.review} awaiting doctor review · {counts.signed} signed
+            {counts.total} total sessions · {counts.review} awaiting doctor review · {counts.pending} pending · {counts.rejected} rejected · {counts.signed} signed
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -116,13 +140,13 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 bg-slate-100 p-1.5 rounded-lg overflow-x-auto">
           {STATUS_FILTERS.map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`min-h-[56px] px-4 text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
+              className={`min-h-[56px] px-3.5 text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
                 statusFilter === st
                   ? 'bg-white text-blue-700 font-semibold border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
@@ -190,13 +214,23 @@ export function Dashboard() {
                       <button
                         type="button"
                         onClick={() => openSession(session)}
-                        className="min-h-[56px] px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
+                        className={`min-h-[56px] px-4 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                          session.status === 'Rejected'
+                            ? 'bg-red-700 hover:bg-red-800'
+                            : session.status === 'Pending'
+                              ? 'bg-amber-600 hover:bg-amber-700'
+                              : 'bg-blue-700 hover:bg-blue-800'
+                        }`}
                       >
                         {session.status === 'Signed'
                           ? 'View / PDF'
-                          : session.status === 'Awaiting doctor review'
-                            ? 'Doctor Review'
-                            : 'Open'}
+                          : session.status === 'Rejected'
+                            ? 'View Rejected'
+                            : session.status === 'Pending'
+                              ? 'Review Pending'
+                              : session.status === 'Awaiting doctor review'
+                                ? 'Doctor Review'
+                                : 'Open'}
                       </button>
                     </td>
                   </tr>

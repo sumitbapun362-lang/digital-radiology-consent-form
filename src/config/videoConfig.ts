@@ -24,6 +24,7 @@ export const SPEECH_LANG_TAGS: Record<LanguageCode, string> = {
   mr: 'mr-IN',
   pa: 'pa-IN',
   as: 'as-IN',
+  gu: 'gu-IN',
 };
 
 const UPLOADED_CONTRAST_VIDEO_URL = '/assets/aistudio/contrast_risks_with_sound_aea8c5a8.mp4';
@@ -41,6 +42,7 @@ export const VIDEO_SOURCE_CONFIG: Record<FormId, Record<LanguageCode, FormVideoS
     mr: { videoUrl: UPLOADED_CONTRAST_VIDEO_URL, durationSeconds: 66, speechLangTag: 'mr-IN' },
     pa: { videoUrl: UPLOADED_CONTRAST_VIDEO_URL, durationSeconds: 66, speechLangTag: 'pa-IN' },
     as: { videoUrl: UPLOADED_CONTRAST_VIDEO_URL, durationSeconds: 66, speechLangTag: 'as-IN' },
+    gu: { videoUrl: UPLOADED_CONTRAST_VIDEO_URL, durationSeconds: 66, speechLangTag: 'gu-IN' },
   },
   B: {
     en: { videoUrl: null, durationSeconds: 100, speechLangTag: 'en-IN' },
@@ -54,6 +56,7 @@ export const VIDEO_SOURCE_CONFIG: Record<FormId, Record<LanguageCode, FormVideoS
     mr: { videoUrl: null, durationSeconds: 101, speechLangTag: 'mr-IN' },
     pa: { videoUrl: null, durationSeconds: 105, speechLangTag: 'pa-IN' },
     as: { videoUrl: null, durationSeconds: 116, speechLangTag: 'as-IN' },
+    gu: { videoUrl: null, durationSeconds: 116, speechLangTag: 'gu-IN' },
   },
   C: {
     en: { videoUrl: null, durationSeconds: 48, speechLangTag: 'en-IN' },
@@ -67,5 +70,6 @@ export const VIDEO_SOURCE_CONFIG: Record<FormId, Record<LanguageCode, FormVideoS
     mr: { videoUrl: null, durationSeconds: 48, speechLangTag: 'mr-IN' },
     pa: { videoUrl: null, durationSeconds: 48, speechLangTag: 'pa-IN' },
     as: { videoUrl: null, durationSeconds: 48, speechLangTag: 'as-IN' },
+    gu: { videoUrl: null, durationSeconds: 48, speechLangTag: 'gu-IN' },
   },
 };

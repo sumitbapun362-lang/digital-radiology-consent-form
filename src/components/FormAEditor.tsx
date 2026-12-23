@@ -6,6 +6,7 @@ import {
   RedAlertConfig,
   SexOption,
 } from '../types/consent';
+import { buildDemoFormAData } from '../data/demoSampleData';
 import { DEFAULT_RED_ALERT_CONFIG, formatDateTimeDDMMYYYY } from '../utils/rules';
 import { EgfrCalculatorPanel } from './EgfrCalculatorPanel';
 import { SpeechToTextField } from './SpeechToTextField';
@@ -94,11 +95,29 @@ export function FormAEditor({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="border-b border-slate-200 pb-4 text-center">
-        <p className="text-sm font-bold tracking-wider uppercase text-slate-600">RADIOLOGY DEPARTMENT</p>
-        <h2 className="text-xl font-bold text-slate-900 mt-1">
-          Consent for Contrast Procedure (CT / X-Ray)
-        </h2>
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex-1 min-w-[240px] text-center sm:text-left">
+          <p className="text-sm font-bold tracking-wider uppercase text-slate-600">RADIOLOGY DEPARTMENT</p>
+          <h2 className="text-xl font-bold text-slate-900 mt-1">
+            Consent for Contrast Procedure (CT / X-Ray)
+          </h2>
+        </div>
+        {!disabled && (
+          <button
+            type="button"
+            data-testid="fill-demo-form-a"
+            onClick={() => {
+              const demo = buildDemoFormAData(demographics, formA.natureOfRelation);
+              if (onDemographicsChange) {
+                onDemographicsChange(demo.demographics);
+              }
+              onChange(demo.formA);
+            }}
+            className="min-h-[48px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-sm rounded-lg whitespace-nowrap"
+          >
+            Fill Demo Sample Data
+          </button>
+        )}
       </div>
 
       {/* Boxed Header & Compulsory Contrast Demographics + eGFR Calculator */}
@@ -235,6 +254,7 @@ export function FormAEditor({
             disabled={disabled}
             value={formA.examinationRequested}
             onChange={(e) => setField('examinationRequested', e.target.value)}
+            placeholder="e.g. CECT Abdomen & Pelvis"
             className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
           />
         </div>
@@ -248,6 +268,7 @@ export function FormAEditor({
             disabled={disabled}
             value={formA.refByDoctor}
             onChange={(e) => setField('refByDoctor', e.target.value)}
+            placeholder="e.g. Dr. R. Subramanian"
             className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
           />
         </div>
@@ -297,6 +318,7 @@ export function FormAEditor({
               disabled={disabled}
               value={formA.relativeName}
               onChange={(e) => setField('relativeName', e.target.value)}
+              placeholder="e.g. Mohan Kumar"
               className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
             />
           </div>
@@ -310,6 +332,7 @@ export function FormAEditor({
               disabled={disabled}
               value={formA.address}
               onChange={(e) => setField('address', e.target.value)}
+              placeholder="e.g. 42 MG Road, Bengaluru"
               className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
             />
           </div>
@@ -323,6 +346,7 @@ export function FormAEditor({
               disabled={disabled}
               value={formA.investigationName}
               onChange={(e) => setField('investigationName', e.target.value)}
+              placeholder="e.g. CECT Abdomen & Pelvis"
               className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
             />
           </div>
@@ -336,6 +360,7 @@ export function FormAEditor({
               disabled={disabled}
               value={formA.contrastMediumName}
               onChange={(e) => setField('contrastMediumName', e.target.value)}
+              placeholder="e.g. Iohexol 350 mgI/mL"
               className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
             />
           </div>

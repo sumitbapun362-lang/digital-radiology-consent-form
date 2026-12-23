@@ -22,8 +22,8 @@ import { LANGUAGE_OPTIONS, PATIENT_TRANSLATIONS } from '../i18n/translations';
 import { CHECKLIST_TRANSLATIONS } from '../i18n/checklistTranslations';
 import { SPEECH_LANG_TAGS, VIDEO_SOURCE_CONFIG } from '../config/videoConfig';
 
-test('all 11 languages have complete Form A, B, C captions, checklist translations, and Sarvam/IndicTrans2 mappings', () => {
-  assert.equal(LANGUAGE_OPTIONS.length, 11);
+test('all 12 languages have complete Form A, B, C captions, checklist translations, and Sarvam/IndicTrans2 mappings', () => {
+  assert.equal(LANGUAGE_OPTIONS.length, 12);
   for (const opt of LANGUAGE_OPTIONS) {
     assert.ok(LANGUAGE_SPEECH_NAMES[opt.code], `Missing speech name for ${opt.code}`);
     assert.ok(SPEECH_LANG_TAGS[opt.code], `Missing BCP-47 tag for ${opt.code}`);
@@ -39,6 +39,9 @@ test('all 11 languages have complete Form A, B, C captions, checklist translatio
 
     formAScenes.forEach((scene, idx) => {
       assert.ok(scene.caption.trim().length > 10, `Empty Form A caption ${opt.code}[${idx}]`);
+      const mp3Path = path.resolve(process.cwd(), 'public', 'assets', 'audio', 'form-A', opt.code, `scene-${idx}.mp3`);
+      assert.ok(fs.existsSync(mp3Path), `Missing Form A audio file: ${mp3Path}`);
+      assert.ok(fs.statSync(mp3Path).size > 4000, `Truncated Form A audio file: ${mp3Path}`);
     });
     formBScenes.forEach((scene, idx) => {
       assert.ok(scene.caption.trim().length > 10, `Empty Form B caption ${opt.code}[${idx}]`);
@@ -57,6 +60,9 @@ test('all 11 languages have complete Form A, B, C captions, checklist translatio
     );
     formCScenes.forEach((scene, idx) => {
       assert.ok(scene.caption.trim().length > 10, `Empty Form C caption ${opt.code}[${idx}]`);
+      const mp3Path = path.resolve(process.cwd(), 'public', 'assets', 'audio', 'form-C', opt.code, `scene-${idx}.mp3`);
+      assert.ok(fs.existsSync(mp3Path), `Missing Form C audio file: ${mp3Path}`);
+      assert.ok(fs.statSync(mp3Path).size > 4000, `Truncated Form C audio file: ${mp3Path}`);
     });
 
     const checklist = CHECKLIST_TRANSLATIONS[opt.code];
@@ -67,12 +73,13 @@ test('all 11 languages have complete Form A, B, C captions, checklist translatio
   }
 });
 
-test('Sarvam AI and IndicTrans2 language code mappers handle Odia, Bengali, Marathi, Punjabi, and Assamese properly', () => {
+test('Sarvam AI and IndicTrans2 language code mappers handle Odia, Bengali, Marathi, Punjabi, Assamese, and Gujarati properly', () => {
   assert.equal(getSarvamLangCode('or'), 'od-IN');
   assert.equal(getSarvamLangCode('bn'), 'bn-IN');
   assert.equal(getSarvamLangCode('mr'), 'mr-IN');
   assert.equal(getSarvamLangCode('pa'), 'pa-IN');
   assert.equal(getSarvamLangCode('as'), 'as-IN');
+  assert.equal(getSarvamLangCode('gu'), 'gu-IN');
 
   assert.equal(getIndicTrans2LangCode('en'), 'eng_Latn');
   assert.equal(getIndicTrans2LangCode('or'), 'ory_Orya');
@@ -80,20 +87,21 @@ test('Sarvam AI and IndicTrans2 language code mappers handle Odia, Bengali, Mara
   assert.equal(getIndicTrans2LangCode('mr'), 'mar_Deva');
   assert.equal(getIndicTrans2LangCode('pa'), 'pan_Guru');
   assert.equal(getIndicTrans2LangCode('as'), 'asm_Beng');
+  assert.equal(getIndicTrans2LangCode('gu'), 'guj_Gujr');
 });
 
-test('Form A video muting and external TTS routing for English and all 10 Indian languages', () => {
+test('Form A video muting and external TTS routing for English and all 11 Indian languages', () => {
   const hasMp4 = Boolean(VIDEO_SOURCE_CONFIG.A.en.videoUrl);
   assert.equal(hasMp4, true);
 
-  // All 11 languages (including English) mute the raw embedded MP4 audio and use studio-mastered voice-over clips
-  for (const lang of ['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as'] as const) {
+  // All 12 languages (including English) mute the raw embedded MP4 audio and use studio-mastered voice-over clips
+  for (const lang of ['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as', 'gu'] as const) {
     assert.equal(shouldMuteVideoElement(lang, true), true);
     assert.equal(usesExternalTtsAudio(lang, true), true);
   }
 
-  // Form C has no MP4 so all 11 languages use external TTS
-  for (const lang of ['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as'] as const) {
+  // Form C has no MP4 so all 12 languages use external TTS
+  for (const lang of ['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as', 'gu'] as const) {
     assert.equal(shouldMuteVideoElement(lang, false), false);
     assert.equal(usesExternalTtsAudio(lang, false), true);
   }
@@ -104,6 +112,7 @@ test('buildTtsCacheKey, buildStaticAudioUrl, and buildTtsRequestPayload produce 
   assert.equal(buildStaticAudioUrl('A', 'kn', 2), '/assets/audio/form-A/kn/scene-2.mp3');
   assert.equal(buildStaticAudioUrl('A', 'bn', 1), '/assets/audio/form-A/bn/scene-1.mp3');
   assert.equal(buildStaticAudioUrl('C', 'as', 0), '/assets/audio/form-C/as/scene-0.mp3');
+  assert.equal(buildStaticAudioUrl('B', 'gu', 0), '/assets/audio/form-B/gu/scene-0.mp3');
   const payload = buildTtsRequestPayload({
     formId: 'C',
     lang: 'pa',

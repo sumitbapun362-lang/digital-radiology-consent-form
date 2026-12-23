@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Search, ShieldAlert, UserCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileText, Search, ShieldAlert, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_ADULT_PATIENT, DEMO_GUARDIAN_DATA } from '../data/demoSampleData';
 import { MOCK_HIS_PATIENTS } from '../data/mockPatients';
 import {
   ConsentSession,
@@ -19,8 +20,33 @@ import {
 } from '../utils/rules';
 import { EgfrCalculatorPanel } from './EgfrCalculatorPanel';
 
+const FORM_CARDS: ReadonlyArray<{ id: FormId; code: string; title: string; desc: string }> = [
+  {
+    id: 'A',
+    code: 'Form A',
+    title: 'Consent for Contrast Procedure (CT / X-Ray)',
+    desc: 'Contrast media administration consent, fasting details, renal screening, and allergy/pregnancy checks.',
+  },
+  {
+    id: 'B',
+    code: 'Form B',
+    title: 'MRI Safety Checklist',
+    desc: 'MRI implant screening, clinical history questions, and metal-detector suite safety verification.',
+  },
+  {
+    id: 'C',
+    code: 'Form C',
+    title: 'Conscious Sedation / Anaesthesia Consent',
+    desc: 'Consent for anaesthesia / analgesia / sedation during the radiology study.',
+  },
+];
+
 export function NewSessionFlow() {
   const { createSession, navigateTo, redAlertConfig } = useApp();
+
+  // Step 1: Select form; Step 2: Fill patient details
+  const [wizardStep, setWizardStep] = useState<'select_form' | 'patient_details'>('select_form');
+  const [selectedForms, setSelectedForms] = useState<FormId[]>([]);
 
   const [uhidQuery, setUhidQuery] = useState('');
   const [lookupMsg, setLookupMsg] = useState('');
@@ -42,13 +68,21 @@ export function NewSessionFlow() {
   const [guardianName, setGuardianName] = useState('');
   const [guardianRelationship, setGuardianRelationship] = useState<GuardianRelationship>('Parent');
   const [guardianMobile, setGuardianMobile] = useState('');
-
-  const [selectedForms, setSelectedForms] = useState<FormId[]>(['A']);
   const [error, setError] = useState('');
+
+  const selectedFormId = selectedForms[0];
+  const selectedFormMeta = FORM_CARDS.find((f) => f.id === selectedFormId);
+  const isFormA = selectedFormId === 'A';
 
   const numericAge = typeof demographics.age === 'number' ? demographics.age : Number(demographics.age);
   const isMinor = demographics.age !== '' && !Number.isNaN(numericAge) && numericAge < 18;
   const requiresGuardian = isMinor || unableToSign;
+
+  const handleSelectFormAndContinue = (formId: FormId) => {
+    setSelectedForms([formId]);
+    setError('');
+    setWizardStep('patient_details');
+  };
 
   const handleUhidLookup = (uhidToFind?: string) => {
     const code = (uhidToFind ?? uhidQuery).trim().toUpperCase();
@@ -67,6 +101,7 @@ export function NewSessionFlow() {
       weight: match.weight,
       contactNo: match.contactNo,
       serumCreatinine: match.serumCreatinine,
+      heightCm: demographics.heightCm || '',
     });
     if (match.defaultUnableToSign) {
       setUnableToSign(true);
@@ -79,16 +114,11 @@ export function NewSessionFlow() {
     setError('');
   };
 
-  const selectSingleForm = (formId: FormId) => {
-    setSelectedForms([formId]);
-  };
-
-  const isFormA = selectedForms[0] === 'A';
-
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedForms.length !== 1) {
       setError('Select one consent form (A, B, or C).');
+      setWizardStep('select_form');
       return;
     }
     if (isFormA) {
@@ -171,25 +201,79 @@ export function NewSessionFlow() {
     createSession(newSession);
   };
 
-  return (
-    <main className="max-w-6xl mx-auto px-6 py-6 space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+  if (wizardStep === 'select_form') {
+    return (
+      <main className="max-w-6xl mx-auto px-6 py-8 space-y-8">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+            Step 1 of 2 · New Consent Session
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900">Select Consent Form</h1>
+          <p className="text-sm text-slate-600">
+            Choose the form required for this patient to continue to patient details.
+          </p>
+        </div>
+
+        <section
+          role="list"
+          aria-label="Available Consent Forms"
+          className="grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          {FORM_CARDS.map((card) => {
+            const active = selectedFormId === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                data-testid={`select-form-${card.id}`}
+                onClick={() => handleSelectFormAndContinue(card.id)}
+                className={`text-left p-6 rounded-xl border-2 transition-colors min-h-[210px] flex flex-col justify-between gap-4 bg-white hover:border-blue-700 hover:bg-blue-50/30 ${
+                  active ? 'border-blue-700 bg-blue-50/40' : 'border-slate-200'
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2.5 text-blue-700">
+                    <FileText className="w-6 h-6 shrink-0" aria-hidden="true" />
+                    <span className="text-sm font-bold uppercase tracking-wide">{card.code}</span>
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 leading-snug">{card.title}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">{card.desc}</p>
+                </div>
+                <div className="flex items-center justify-end text-sm font-semibold text-blue-700 gap-1.5 pt-2 border-t border-slate-100">
+                  <span>Select &amp; Enter Patient Details</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
+        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
           <button
             type="button"
             onClick={() => navigateTo('dashboard', null)}
-            className="min-h-[56px] px-4 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium"
+            className="min-h-[56px] px-6 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium hover:bg-slate-50"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-            Dashboard
+            Back to Dashboard
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">New Consent Session</h1>
-            <p className="text-sm text-slate-600">
-              Look up a mock HIS/RIS patient by UHID or enter demographics manually, then select forms.
-            </p>
-          </div>
         </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="max-w-6xl mx-auto px-6 py-6 space-y-6">
+      <div className="space-y-1">
+        <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+          Step 2 of 2 · Patient Details · {selectedFormMeta?.code}
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {selectedFormMeta?.title || 'New Consent Session'}
+        </h1>
+        <p className="text-sm text-slate-600">
+          Look up a patient by UHID or enter demographics manually, then continue to the form.
+        </p>
       </div>
 
       {/* HIS/RIS Lookup Card */}
@@ -249,13 +333,28 @@ export function NewSessionFlow() {
       <form onSubmit={handleCreate} noValidate className="space-y-6">
         {/* Editable Demographics */}
         <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold text-slate-900">2. Patient Demographics (All Fields Editable)</h2>
-            {isFormA && (
-              <span className="text-xs font-semibold text-blue-800">
-                * UHID, Name, Age, Sex, Weight, Contact No., and Serum Creatinine are compulsory for Form A
-              </span>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">2. Patient Demographics (All Fields Editable)</h2>
+              {isFormA && (
+                <span className="text-xs font-semibold text-blue-800 block mt-0.5">
+                  * UHID, Name, Age, Sex, Weight, Contact No., and Serum Creatinine are compulsory for Form A
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              data-testid="fill-demo-demographics"
+              onClick={() => {
+                setDemographics({ ...DEMO_ADULT_PATIENT });
+                setUnableToSign(false);
+                setUnableToSignReason('');
+                setError('');
+              }}
+              className="min-h-[44px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg whitespace-nowrap"
+            >
+              Fill Demo Patient
+            </button>
           </div>
 
           <div className="grid grid-cols-4 gap-4">
@@ -268,6 +367,7 @@ export function NewSessionFlow() {
                 type="text"
                 value={demographics.uhid}
                 onChange={(e) => setDemographics({ ...demographics, uhid: e.target.value })}
+                placeholder="e.g. UHID-1001"
                 className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg font-mono-tabular"
                 required
               />
@@ -282,6 +382,7 @@ export function NewSessionFlow() {
                 type="text"
                 value={demographics.billNo}
                 onChange={(e) => setDemographics({ ...demographics, billNo: e.target.value })}
+                placeholder="e.g. BL-2026-4410"
                 className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg font-mono-tabular"
               />
             </div>
@@ -295,6 +396,7 @@ export function NewSessionFlow() {
                 type="text"
                 value={demographics.name}
                 onChange={(e) => setDemographics({ ...demographics, name: e.target.value })}
+                placeholder="e.g. Rajesh Kumar"
                 className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
                 required
               />
@@ -316,6 +418,7 @@ export function NewSessionFlow() {
                     age: e.target.value === '' ? '' : Number(e.target.value),
                   })
                 }
+                placeholder="e.g. 45"
                 className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg font-mono-tabular"
                 required
               />
@@ -415,16 +518,34 @@ export function NewSessionFlow() {
             </div>
           ) : (
             <div className="p-5 bg-slate-50 border border-slate-300 rounded-xl space-y-4">
-              <div className="flex items-start gap-3 text-sm font-semibold text-slate-900">
-                <ShieldAlert className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p>
-                    Surrogate consent required ({isMinor ? 'Patient is under 18' : 'Patient unable to sign'}).
-                  </p>
-                  <p className="text-slate-600 font-normal mt-0.5">
-                    ONLY a Parent or Legal Guardian may sign. No other next of kin is permitted.
-                  </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 text-sm font-semibold text-slate-900">
+                  <ShieldAlert className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div>
+                    <p>
+                      Surrogate consent required ({isMinor ? 'Patient is under 18' : 'Patient unable to sign'}).
+                    </p>
+                    <p className="text-slate-600 font-normal mt-0.5">
+                      ONLY a Parent or Legal Guardian may sign. No other next of kin is permitted.
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  data-testid="fill-demo-guardian"
+                  onClick={() => {
+                    setGuardianName(DEMO_GUARDIAN_DATA.guardianName);
+                    setGuardianRelationship(DEMO_GUARDIAN_DATA.guardianRelationship);
+                    setGuardianMobile(DEMO_GUARDIAN_DATA.guardianMobile);
+                    if (unableToSign && !unableToSignReason.trim()) {
+                      setUnableToSignReason(DEMO_GUARDIAN_DATA.unableToSignReason);
+                    }
+                    setError('');
+                  }}
+                  className="min-h-[44px] px-4 bg-white hover:bg-blue-50 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg whitespace-nowrap"
+                >
+                  Fill Demo Guardian
+                </button>
               </div>
 
               {unableToSign && (
@@ -454,6 +575,7 @@ export function NewSessionFlow() {
                     type="text"
                     value={guardianName}
                     onChange={(e) => setGuardianName(e.target.value)}
+                    placeholder="e.g. Meena Patel"
                     className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg bg-white"
                     required={requiresGuardian}
                   />
@@ -481,6 +603,7 @@ export function NewSessionFlow() {
                     type="tel"
                     value={guardianMobile}
                     onChange={(e) => setGuardianMobile(e.target.value)}
+                    placeholder="e.g. 9822334455"
                     className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg bg-white font-mono-tabular"
                     required={requiresGuardian}
                   />
@@ -490,68 +613,42 @@ export function NewSessionFlow() {
           )}
         </section>
 
-        {/* Form Selection (Single Form Only) */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold text-slate-900">4. Select Required Consent Form</h2>
-            <span className="text-xs font-semibold text-slate-500">
-              Select one consent form per session
-            </span>
-          </div>
-          <div role="radiogroup" aria-label="Select Required Consent Form" className="grid grid-cols-3 gap-4">
-            {(
-              [
-                ['A', 'Form A: Contrast Procedure (CT / X-Ray)', 'Consent for contrast media administration, fasting notes, and allergy/pregnancy screening.'],
-                ['B', 'Form B: MRI Safety Checklist', 'Full MRI implant, clinical history, and metal-detector suite safety verification.'],
-                ['C', 'Form C: Conscious Sedation / Anaesthesia', 'Consent for anaesthesia / analgesia / sedation during radiology study.'],
-              ] as const
-            ).map(([id, title, desc]) => {
-              const active = selectedForms[0] === id;
-              return (
-                <label
-                  key={id}
-                  className={`flex items-start gap-3.5 p-5 rounded-xl border-2 cursor-pointer transition-colors min-h-[120px] ${
-                    active ? 'border-blue-700 bg-blue-50/40' : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="required-consent-form"
-                    value={id}
-                    checked={active}
-                    onChange={() => selectSingleForm(id)}
-                    className="w-6 h-6 mt-0.5 accent-blue-700 shrink-0"
-                  />
-                  <div>
-                    <div className="font-bold text-slate-900 text-base">{title}</div>
-                    <p className="text-sm text-slate-600 mt-1">{desc}</p>
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-        </section>
-
         {error && (
           <div role="alert" className="p-4 bg-red-50 border border-red-300 rounded-lg text-red-800 font-medium">
             {error}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-4 pb-8">
+        {/* Bottom Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-8 border-t border-slate-200">
           <button
             type="button"
-            onClick={() => navigateTo('dashboard', null)}
-            className="min-h-[56px] px-6 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium text-base"
+            onClick={() => {
+              setError('');
+              setWizardStep('select_form');
+            }}
+            className="min-h-[56px] px-6 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium text-base hover:bg-slate-50"
           >
-            Cancel
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            Back to Form Selection
           </button>
-          <button
-            type="submit"
-            className="min-h-[56px] px-8 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg text-base"
-          >
-            Proceed to Clinical Forms
-          </button>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigateTo('dashboard', null)}
+              className="min-h-[56px] px-6 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium text-base hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[56px] px-8 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg text-base inline-flex items-center gap-2"
+            >
+              <span>Next Page</span>
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </form>
     </main>

@@ -10,11 +10,11 @@ import {
   Lock,
   PenTool,
   RotateCcw,
-  ScanFace,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_OTP_DIGITS } from '../data/demoSampleData';
 import { ESignMethod, ESignatureRecord } from '../types/consent';
 import {
   DEMO_OTP,
@@ -105,7 +105,7 @@ export function ESignMethodSelect() {
               <span>Biometric Authentication</span>
             </div>
             <p className="text-sm text-slate-600">
-              Verify signer identity using Fingerprint or Facial Biometric scan (simulated), followed by Tablet Pen signature (or Skip if patient is unable to sign).
+              Verify signer identity using Fingerprint scan (simulated), followed by Tablet Pen signature (or Skip if patient is unable to sign).
             </p>
           </div>
           <span className="text-sm font-semibold text-blue-700 mt-4">
@@ -141,7 +141,7 @@ export function SimulatedEspFlow() {
   const [expirySeconds, setExpirySeconds] = useState(300);
 
   // Biometric state
-  const [biometricModality, setBiometricModality] = useState<'Fingerprint' | 'Facial Biometric'>('Fingerprint');
+  const [biometricModality] = useState<'Fingerprint'>('Fingerprint');
   const [biometricScanning, setBiometricScanning] = useState(false);
   const [biometricProgress, setBiometricProgress] = useState(0);
   const [biometricVerified, setBiometricVerified] = useState(false);
@@ -570,6 +570,20 @@ export function SimulatedEspFlow() {
                   ))}
                 </div>
 
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="fill-demo-otp"
+                    onClick={() => {
+                      setOtpDigits([...DEMO_OTP_DIGITS]);
+                      setOtpError('');
+                    }}
+                    className="min-h-[44px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg"
+                  >
+                    Fill Demo OTP (123456)
+                  </button>
+                </div>
+
                 {otpError && (
                   <div role="alert" className="p-3.5 bg-red-50 border border-red-300 rounded-lg text-red-800 text-sm font-medium">
                     {otpError}
@@ -614,7 +628,7 @@ export function SimulatedEspFlow() {
                 <p className="text-sm text-red-800">
                   Staff must enter the staff PIN (1234) to reset OTP verification and allow a fresh attempt.
                 </p>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <input
                     type="password"
                     inputMode="numeric"
@@ -625,6 +639,16 @@ export function SimulatedEspFlow() {
                     className="min-h-[56px] px-4 border border-red-300 rounded-lg bg-white font-mono-tabular"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStaffResetPin(STAFF_PASSWORD_PIN);
+                      setOtpError('');
+                    }}
+                    className="min-h-[56px] px-4 bg-white border border-red-300 text-red-800 font-semibold rounded-lg text-sm"
+                  >
+                    Fill Demo PIN (1234)
+                  </button>
                   <button
                     type="submit"
                     className="min-h-[56px] px-6 bg-red-700 hover:bg-red-800 text-white font-semibold rounded-lg inline-flex items-center gap-2"
@@ -651,64 +675,22 @@ export function SimulatedEspFlow() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              {(
-                [
-                  ['Fingerprint', Fingerprint, 'Touch tablet fingerprint reader'],
-                  ['Facial Biometric', ScanFace, 'Align signer face with tablet camera'],
-                ] as const
-              ).map(([modality, Icon, desc]) => {
-                const active = biometricModality === modality;
-                return (
-                  <button
-                    key={modality}
-                    type="button"
-                    disabled={biometricScanning}
-                    onClick={() => {
-                      setBiometricModality(modality);
-                      setBiometricVerified(false);
-                      setBiometricProgress(0);
-                    }}
-                    className={`min-h-[84px] p-4 rounded-xl border-2 text-left flex items-start gap-3 ${
-                      active
-                        ? 'border-blue-700 bg-blue-50/50 text-blue-900'
-                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
-                    }`}
-                  >
-                    <Icon className="w-6 h-6 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <div className="font-bold text-base">{modality}</div>
-                      <div className="text-xs text-slate-600 mt-0.5">{desc}</div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="p-4 rounded-xl border-2 border-blue-700 bg-blue-50/50 text-blue-900 flex items-center gap-3">
+              <Fingerprint className="w-6 h-6 text-blue-700 shrink-0" aria-hidden="true" />
+              <span className="font-bold text-base">Fingerprint</span>
             </div>
 
             <div className="p-6 border border-slate-200 rounded-xl bg-slate-50 text-center space-y-4">
-              {biometricModality === 'Fingerprint' ? (
-                <Fingerprint
-                  className={`w-16 h-16 mx-auto ${
-                    biometricVerified
-                      ? 'text-blue-700'
-                      : biometricScanning
-                        ? 'text-blue-600 animate-pulse'
-                        : 'text-slate-400'
-                  }`}
-                  aria-hidden="true"
-                />
-              ) : (
-                <ScanFace
-                  className={`w-16 h-16 mx-auto ${
-                    biometricVerified
-                      ? 'text-blue-700'
-                      : biometricScanning
-                        ? 'text-blue-600 animate-pulse'
-                        : 'text-slate-400'
-                  }`}
-                  aria-hidden="true"
-                />
-              )}
+              <Fingerprint
+                className={`w-16 h-16 mx-auto ${
+                  biometricVerified
+                    ? 'text-blue-700'
+                    : biometricScanning
+                      ? 'text-blue-600 animate-pulse'
+                      : 'text-slate-400'
+                }`}
+                aria-hidden="true"
+              />
 
               <div className="max-w-md mx-auto space-y-2">
                 <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">

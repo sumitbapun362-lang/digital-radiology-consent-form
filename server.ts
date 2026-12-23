@@ -11,7 +11,7 @@ import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 const execFileAsync = promisify(execFile);
 
 const PORT = Number(process.env.PORT || 3000);
-const VALID_LANGS = new Set(['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as']);
+const VALID_LANGS = new Set(['en', 'hi', 'or', 'te', 'ta', 'bn', 'kn', 'ml', 'mr', 'pa', 'as', 'gu']);
 
 const LANGUAGE_DISPLAY_NAMES: Record<string, string> = {
   en: 'English',
@@ -25,6 +25,7 @@ const LANGUAGE_DISPLAY_NAMES: Record<string, string> = {
   mr: 'Marathi',
   pa: 'Punjabi',
   as: 'Assamese',
+  gu: 'Gujarati',
 };
 
 const SARVAM_LANG_CODES: Record<string, string> = {
@@ -39,6 +40,7 @@ const SARVAM_LANG_CODES: Record<string, string> = {
   mr: 'mr-IN',
   pa: 'pa-IN',
   as: 'as-IN',
+  gu: 'gu-IN',
 };
 
 const SARVAM_TTS_AND_TRANSLATE_SUPPORTED = new Set([
@@ -52,6 +54,7 @@ const SARVAM_TTS_AND_TRANSLATE_SUPPORTED = new Set([
   'ml',
   'mr',
   'pa',
+  'gu',
 ]);
 
 const INDICTRANS2_LANG_CODES: Record<string, string> = {
@@ -66,6 +69,7 @@ const INDICTRANS2_LANG_CODES: Record<string, string> = {
   mr: 'mar_Deva',
   pa: 'pan_Guru',
   as: 'asm_Beng',
+  gu: 'guj_Gujr',
 };
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() || '';
@@ -179,6 +183,15 @@ function extensionFromAudioMime(mimeType: string): string {
   return 'wav';
 }
 
+function normalizeAudioMimeForApi(mimeType: string): string {
+  const base = (mimeType || 'audio/webm').split(';')[0].trim().toLowerCase();
+  if (base === 'audio/m4a' || base === 'audio/x-m4a') return 'audio/mp4';
+  if (base === 'audio/wave' || base === 'audio/x-wav') return 'audio/wav';
+  if (base === 'audio/mp3') return 'audio/mpeg';
+  if (base.startsWith('audio/')) return base;
+  return 'audio/webm';
+}
+
 function wrapPcm16ToWav(pcmBuffer: Buffer, sampleRate = 24000, channels = 1): Buffer {
   const bytesPerSample = 2;
   const blockAlign = channels * bytesPerSample;
@@ -276,10 +289,11 @@ async function masterVoiceAudioWithFfmpeg(
 async function prepareAudioForSttWithFfmpeg(
   inputBuffer: Buffer,
   mimeType: string
-): Promise<{ wavBuffer: Buffer; ffmpegProcessed: boolean }> {
+): Promise<{ audioBuffer: Buffer; mimeType: string; ffmpegProcessed: boolean }> {
+  const fallbackMime = normalizeAudioMimeForApi(mimeType);
   const inputExt = extensionFromAudioMime(mimeType);
   if (!(await isFfmpegAvailable())) {
-    return { wavBuffer: inputBuffer, ffmpegProcessed: false };
+    return { audioBuffer: inputBuffer, mimeType: fallbackMime, ffmpegProcessed: false };
   }
 
   const tmpId = crypto.randomUUID();
@@ -308,13 +322,15 @@ async function prepareAudioForSttWithFfmpeg(
     );
     const cleaned = await fs.readFile(outPath);
     if (cleaned.length > 44) {
-      return { wavBuffer: cleaned, ffmpegProcessed: true };
+      return { audioBuffer: cleaned, mimeType: 'audio/wav', ffmpegProcessed: true };
     }
+  } catch (err) {
+    console.warn('[STT ffmpeg fallback] Using raw audio buffer:', err instanceof Error ? err.message : err);
   } finally {
     await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
   }
 
-  return { wavBuffer: inputBuffer, ffmpegProcessed: false };
+  return { audioBuffer: inputBuffer, mimeType: fallbackMime, ffmpegProcessed: false };
 }
 
 async function sleep(ms: number): Promise<void> {
@@ -843,53 +859,94 @@ async function transcribeWithSarvamStt(wavBuffer: Buffer, lang: string): Promise
 }
 
 async function transcribeWithGeminiStt(
-  wavBuffer: Buffer,
+  audioBuffer: Buffer,
+  mimeType: string,
   lang: string
 ): Promise<{ transcript: string; model: string }> {
-  if (!geminiAi) {
+  if (!ttsAi && !geminiAi) {
     const err = new Error('GEMINI_API_KEY is not configured for Speech-to-Text.');
     (err as Error & { status?: number }).status = 503;
     throw err;
   }
 
-  const langName = LANGUAGE_DISPLAY_NAMES[lang] || 'English';
-  const base64Audio = wavBuffer.toString('base64');
-  const modelsToTry = ['gemini-3.5-transcribe', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  const isAuto = !lang || lang === 'auto';
+  const langName = isAuto ? '' : LANGUAGE_DISPLAY_NAMES[lang] || 'English';
+  const promptText = isAuto
+    ? 'Transcribe this hospital radiology clinical dictation accurately in the exact language spoken. Return ONLY the exact spoken transcript with clean punctuation and no commentary. If there is only silence or noise with no speech, return an empty string.'
+    : `Transcribe this hospital radiology clinical dictation accurately in ${langName}. Return ONLY the exact spoken transcript with clean punctuation and no commentary. If there is only silence or noise with no speech, return an empty string.`;
+
+  const base64Audio = audioBuffer.toString('base64');
+  const normalizedMime = normalizeAudioMimeForApi(mimeType);
   let lastError: unknown;
 
-  for (const modelName of modelsToTry) {
+  // Primary: gemini-3.5-transcribe via v1beta Interactions API
+  if (ttsAi) {
     try {
-      const response = await geminiAi.models.generateContent({
-        model: modelName,
-        contents: [
+      const interaction = await ttsAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
           {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: 'audio/wav',
-                  data: base64Audio,
-                },
-              },
-              {
-                text: `Transcribe this hospital radiology clinical dictation accurately in ${langName}. Return ONLY the exact spoken transcript with clean punctuation and no commentary.`,
-              },
-            ],
+            type: 'audio',
+            data: base64Audio,
+            mime_type: normalizedMime,
+          },
+          {
+            type: 'text',
+            text: promptText,
           },
         ],
+        store: false,
       });
-
-      const transcript = (response.text || '').trim();
-      if (transcript) {
-        return { transcript, model: modelName };
-      }
+      const transcript = (interaction.output_text || '').trim();
+      return { transcript, model: 'gemini-3.5-transcribe' };
     } catch (err) {
       lastError = err;
       const status = getHttpStatusFromError(err);
-      if (status === 429 || isTransientServerError(status)) {
-        continue;
+      if (status === 400 || status === 403) {
+        console.warn('[STT interactions fallback]', err instanceof Error ? err.message : err);
       }
-      throw err;
+    }
+  }
+
+  // Fallback: generateContent on transcribe / multimodal models
+  const client = geminiAi || ttsAi;
+  if (client) {
+    const fallbackModels = ['gemini-3.5-transcribe', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+    for (const modelName of fallbackModels) {
+      try {
+        const response = await client.models.generateContent({
+          model: modelName,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: normalizedMime,
+                    data: base64Audio,
+                  },
+                },
+                {
+                  text: promptText,
+                },
+              ],
+            },
+          ],
+        });
+
+        const transcript = (response.text || '').trim();
+        if (transcript) {
+          return { transcript, model: modelName };
+        }
+        return { transcript: '', model: modelName };
+      } catch (err) {
+        lastError = err;
+        const status = getHttpStatusFromError(err);
+        if (status === 429 || isTransientServerError(status)) {
+          continue;
+        }
+        throw err;
+      }
     }
   }
 
@@ -902,20 +959,23 @@ async function transcribeCleanAudio(
   mimeType: string,
   lang: string
 ): Promise<{ transcript: string; engine: string; ffmpegProcessed: boolean }> {
-  const { wavBuffer, ffmpegProcessed } = await prepareAudioForSttWithFfmpeg(rawBuffer, mimeType);
+  const { audioBuffer, mimeType: effectiveMime, ffmpegProcessed } = await prepareAudioForSttWithFfmpeg(
+    rawBuffer,
+    mimeType
+  );
 
   if (SARVAM_API_KEY) {
     try {
-      const transcript = await transcribeWithSarvamStt(wavBuffer, lang);
+      const transcript = await transcribeWithSarvamStt(audioBuffer, lang === 'auto' ? 'unknown' : lang);
       return { transcript, engine: 'sarvam-saaras-v4', ffmpegProcessed };
     } catch (sarvamErr) {
-      if (!geminiAi) {
+      if (!geminiAi && !ttsAi) {
         throw sarvamErr;
       }
     }
   }
 
-  const sttRes = await transcribeWithGeminiStt(wavBuffer, lang);
+  const sttRes = await transcribeWithGeminiStt(audioBuffer, effectiveMime, lang);
   return { transcript: sttRes.transcript, engine: sttRes.model, ffmpegProcessed };
 }
 
@@ -1063,13 +1123,13 @@ async function startServer() {
   app.post('/api/stt', audioJsonParser, async (req: Request, res: Response) => {
     const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
     const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : 'audio/webm';
-    const lang = typeof req.body?.lang === 'string' ? req.body.lang.trim() : 'en';
+    const lang = typeof req.body?.lang === 'string' ? req.body.lang.trim() : 'auto';
 
     if (!audioBase64) {
       res.status(400).json({ error: 'INVALID_AUDIO', message: 'Audio payload is required for Speech-to-Text.' });
       return;
     }
-    if (!VALID_LANGS.has(lang)) {
+    if (lang !== 'auto' && !VALID_LANGS.has(lang)) {
       res.status(400).json({ error: 'UNSUPPORTED_LANGUAGE', message: `Unsupported language code: ${lang}` });
       return;
     }

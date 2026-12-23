@@ -266,7 +266,7 @@ export function evaluateRedAlerts(
       alerts.push({
         id: 'alert-egfr',
         formId: 'Demographics',
-        question: `Estimated GFR / eGFR (${egfr.value.toFixed(1)} mL/min/1.73 m² · ${egfr.formulaName})`,
+        question: `eGFR (${egfr.value.toFixed(1)} mL/min/1.73 m²)`,
         answer: `${egfr.value.toFixed(1)} mL/min/1.73 m² (< ${config.egfrThresholdMlMin})`,
         reason: `eGFR below ${config.egfrThresholdMlMin} mL/min/1.73 m² requires Doctor / Radiologist clinical review before proceeding.`,
       });
@@ -438,6 +438,19 @@ export function canSubmitFormBChecklist(
     };
   }
 
+  if (session.doctorReview.decision === 'Not cleared') {
+    return {
+      allowed: false,
+      reason: 'Form rejected by Doctor/Radiologist: Not cleared to proceed.',
+    };
+  }
+  if (session.doctorReview.decision === 'Needs further evaluation') {
+    return {
+      allowed: false,
+      reason: 'Form is Pending: Needs further evaluation by Doctor/Radiologist before proceeding.',
+    };
+  }
+
   const alerts = evaluateRedAlerts(session, config);
   if (alerts.length > 0) {
     const alertsChanged =
@@ -447,12 +460,7 @@ export function canSubmitFormBChecklist(
     if (alertsChanged || session.doctorReview.decision !== 'Cleared to proceed') {
       return {
         allowed: false,
-        reason:
-          session.doctorReview.decision === 'Not cleared'
-            ? 'Blocked by Doctor/Radiologist: Not cleared to proceed.'
-            : session.doctorReview.decision === 'Needs further evaluation'
-              ? 'Blocked by Doctor/Radiologist: Needs further evaluation.'
-              : 'Red alert present. Doctor/Radiologist clearance is required before proceeding.',
+        reason: 'Red alert present. Doctor/Radiologist clearance is required before proceeding.',
       };
     }
   }
@@ -505,6 +513,19 @@ export function canHandToPatient(
     }
   }
 
+  if (session.doctorReview.decision === 'Not cleared') {
+    return {
+      allowed: false,
+      reason: 'Form rejected by Doctor/Radiologist: Not cleared to proceed.',
+    };
+  }
+  if (session.doctorReview.decision === 'Needs further evaluation') {
+    return {
+      allowed: false,
+      reason: 'Form is Pending: Needs further evaluation by Doctor/Radiologist before proceeding.',
+    };
+  }
+
   const alerts = evaluateRedAlerts(session, config);
   if (alerts.length > 0) {
     const alertsChanged =
@@ -514,12 +535,7 @@ export function canHandToPatient(
     if (alertsChanged || session.doctorReview.decision !== 'Cleared to proceed') {
       return {
         allowed: false,
-        reason:
-          session.doctorReview.decision === 'Not cleared'
-            ? 'Blocked by Doctor/Radiologist: Not cleared to proceed.'
-            : session.doctorReview.decision === 'Needs further evaluation'
-              ? 'Blocked by Doctor/Radiologist: Needs further evaluation.'
-              : 'Red alert present. Doctor/Radiologist clearance is required before patient hand-over.',
+        reason: 'Red alert present. Doctor/Radiologist clearance is required before patient hand-over.',
       };
     }
   }
@@ -533,6 +549,12 @@ export function computeSessionStatus(
 ): SessionStatus {
   if (session.eSignature) {
     return 'Signed';
+  }
+  if (session.doctorReview.decision === 'Not cleared') {
+    return 'Rejected';
+  }
+  if (session.doctorReview.decision === 'Needs further evaluation') {
+    return 'Pending';
   }
   const alerts = evaluateRedAlerts(session, config);
   if (alerts.length > 0) {
@@ -713,12 +735,11 @@ export function formatESignMethodLabel(method: ESignMethod): string {
 }
 
 export function generateMockBiometricRefId(
-  modality: 'Fingerprint' | 'Facial Biometric',
+  _modality: 'Fingerprint' = 'Fingerprint',
   nowIso: string = new Date().toISOString()
 ): string {
-  const prefix = modality === 'Fingerprint' ? 'BIO-FP' : 'BIO-FACE';
   const suffix = nowIso.replace(/\D/g, '').slice(-6);
-  return `${prefix}-${suffix}`;
+  return `BIO-FP-${suffix}`;
 }
 
 export function validateStaffSignUp(input: {

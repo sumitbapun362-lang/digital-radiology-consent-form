@@ -44,17 +44,14 @@ export function EgfrCalculatorPanel({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700">
+        <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-700">
           <Calculator className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
-          <span>eGFR Calculator · {isPediatric ? 'Bedside Schwartz (2009)' : 'CKD-EPI 2021'}</span>
+          <span>eGFR Calculator</span>
         </div>
-        <span className="text-[11px] font-medium text-slate-500">
-          NKF / ASN / KDIGO / ACR Standard
-        </span>
       </div>
 
       {isPediatric && onHeightChange && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="egfr-height-cm" className="text-xs font-semibold text-slate-700 shrink-0">
             Height (cm) for Pediatric eGFR:
           </label>
@@ -70,6 +67,15 @@ export function EgfrCalculatorPanel({
             placeholder="e.g. 130"
             className="w-28 min-h-[40px] px-2.5 text-sm border border-slate-300 rounded-md bg-white font-mono-tabular"
           />
+          {!disabled && (
+            <button
+              type="button"
+              onClick={() => onHeightChange('130')}
+              className="min-h-[40px] px-3 bg-white hover:bg-blue-50 border border-blue-300 text-blue-800 text-xs font-semibold rounded-md"
+            >
+              Use Demo (130 cm)
+            </button>
+          )}
         </div>
       )}
 
@@ -79,7 +85,7 @@ export function EgfrCalculatorPanel({
         </p>
       ) : egfr.needsHeightForPediatric ? (
         <p className="text-xs font-medium text-amber-800">
-          Patient is under 18 years — enter Height (cm) above to calculate Bedside Schwartz eGFR.
+          Patient is under 18 years — enter Height (cm) above to calculate eGFR.
         </p>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">

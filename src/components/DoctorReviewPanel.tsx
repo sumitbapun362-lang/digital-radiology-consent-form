@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_DOCTOR_REVIEW } from '../data/demoSampleData';
 import { DoctorReviewDecision } from '../types/consent';
 import { evaluateRedAlerts, formatDateTimeDDMMYYYY } from '../utils/rules';
 import { SpeechToTextField } from './SpeechToTextField';
+
+const DECISION_OPTIONS: Array<{
+  value: DoctorReviewDecision;
+  sublabel: string;
+}> = [
+  { value: 'Cleared to proceed', sublabel: 'Unlock further form completion' },
+  { value: 'Not cleared', sublabel: 'Reject this form' },
+  { value: 'Needs further evaluation', sublabel: 'Put form on Pending' },
+];
 
 export function DoctorReviewPanel() {
   const { activeSession, redAlertConfig, submitDoctorReview, navigateTo } = useApp();
@@ -23,6 +33,8 @@ export function DoctorReviewPanel() {
 
   const alerts = evaluateRedAlerts(activeSession, redAlertConfig);
   const isFormBSession = activeSession.selectedForms.includes('B');
+  const isRejected = activeSession.doctorReview.decision === 'Not cleared';
+  const isPending = activeSession.doctorReview.decision === 'Needs further evaluation';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,32 +56,59 @@ export function DoctorReviewPanel() {
     });
     setError('');
     if (decision === 'Cleared to proceed') {
-      navigateTo(isFormBSession ? 'session_clinical' : 'explanation_capture', activeSession.id);
+      navigateTo('session_clinical', activeSession.id);
+    } else {
+      navigateTo('dashboard', null);
     }
   };
 
   return (
     <main className="max-w-5xl mx-auto px-6 py-4 space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => navigateTo('session_clinical', activeSession.id)}
-          className="min-h-[56px] px-4 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          Back to Clinical Forms
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigateTo('dashboard', null)}
+            className="min-h-[56px] px-4 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            Dashboard
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTo('session_clinical', activeSession.id)}
+            className="min-h-[56px] px-4 inline-flex items-center gap-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-medium"
+          >
+            View Form
+          </button>
+        </div>
         <div className="text-right">
           <div className="text-sm font-semibold text-slate-900">
             {activeSession.demographics.name} ({activeSession.demographics.uhid})
           </div>
-          <div className="text-xs text-slate-600">Status: {activeSession.status}</div>
+          <div
+            className={`text-xs font-semibold ${
+              isRejected
+                ? 'text-red-700'
+                : isPending
+                  ? 'text-amber-700'
+                  : 'text-slate-600'
+            }`}
+          >
+            Status: {activeSession.status}
+          </div>
         </div>
       </div>
 
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex items-start gap-3 border-b border-slate-200 pb-3">
-          <AlertTriangle className="w-6 h-6 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+          {isRejected ? (
+            <XCircle className="w-6 h-6 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+          ) : isPending ? (
+            <Clock className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="w-6 h-6 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+          )}
           <div>
             <h1 className="text-xl font-bold text-slate-900">
               Doctor / Radiologist Review Gate
@@ -77,7 +116,7 @@ export function DoctorReviewPanel() {
             <p className="text-sm text-slate-600">
               {isFormBSession
                 ? 'MRI Safety Checklist submission is blocked until a reviewing doctor or radiologist clears all active safety alerts.'
-                : 'Patient hand-over is blocked until a reviewing doctor or radiologist clears all active safety alerts.'}
+                : 'Further form completion is allowed only when Cleared to proceed. Not cleared rejects the form; Needs further evaluation places it on Pending.'}
             </p>
           </div>
         </div>
@@ -90,8 +129,8 @@ export function DoctorReviewPanel() {
           {alerts.length === 0 ? (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700">
               {isFormBSession
-                ? 'No active red alerts remain. Return to Form B to complete and submit.'
-                : 'No active red alerts remain. You may proceed to Video Hand-Over.'}
+                ? 'No active red alerts remain. Return to Form B to complete and continue.'
+                : 'No active red alerts remain. Return to the form to continue filling and click Next Page.'}
             </div>
           ) : (
             <ul className="space-y-2">
@@ -111,11 +150,31 @@ export function DoctorReviewPanel() {
         </div>
 
         {activeSession.doctorReview.timestamp && (
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
+          <div
+            data-testid="doctor-review-last-status"
+            className={`p-3.5 border rounded-lg text-sm flex items-center gap-3 ${
+              isRejected
+                ? 'bg-red-50 border-red-300 text-red-900'
+                : isPending
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-800'
+            }`}
+          >
+            {isRejected ? (
+              <XCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
+            ) : isPending ? (
+              <Clock className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
+            )}
             <div>
-              <span className="font-semibold text-slate-900">
-                Last Review Recorded ({formatDateTimeDDMMYYYY(activeSession.doctorReview.timestamp)}):
+              <span className="font-semibold">
+                {isRejected
+                  ? 'Form Rejected'
+                  : isPending
+                    ? 'Pending Further Evaluation'
+                    : 'Last Review Recorded'}{' '}
+                ({formatDateTimeDDMMYYYY(activeSession.doctorReview.timestamp)}):
               </span>{' '}
               {activeSession.doctorReview.decision} by {activeSession.doctorReview.reviewerName}
               {activeSession.doctorReview.comments ? ` — "${activeSession.doctorReview.comments}"` : ''}
@@ -124,10 +183,25 @@ export function DoctorReviewPanel() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2 border-t border-slate-200">
-          <div>
-            <label htmlFor="dr-reviewer" className="block text-sm font-semibold text-slate-800 mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="dr-reviewer" className="block text-sm font-semibold text-slate-800">
               Reviewing Doctor / Radiologist Name *
             </label>
+            <button
+              type="button"
+              data-testid="fill-demo-doctor-review"
+              onClick={() => {
+                setReviewerName(DEMO_DOCTOR_REVIEW.reviewerName);
+                setDecision(DEMO_DOCTOR_REVIEW.decision);
+                setComments(DEMO_DOCTOR_REVIEW.comments);
+                setError('');
+              }}
+              className="min-h-[44px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg whitespace-nowrap"
+            >
+              Fill Demo Review
+            </button>
+          </div>
+          <div>
             <input
               id="dr-reviewer"
               type="text"
@@ -143,29 +217,34 @@ export function DoctorReviewPanel() {
             <span className="block text-sm font-semibold text-slate-800 mb-1.5">
               Clinical Decision *
             </span>
-            <div className="grid grid-cols-3 gap-3">
-              {(
-                [
-                  'Cleared to proceed',
-                  'Not cleared',
-                  'Needs further evaluation',
-                ] as const
-              ).map((opt) => {
-                const selected = decision === opt;
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {DECISION_OPTIONS.map((opt) => {
+                const selected = decision === opt.value;
+                const activeClasses =
+                  opt.value === 'Cleared to proceed'
+                    ? 'bg-blue-700 text-white border-blue-700'
+                    : opt.value === 'Not cleared'
+                      ? 'bg-red-700 text-white border-red-700'
+                      : 'bg-amber-600 text-white border-amber-600';
                 return (
                   <button
-                    key={opt}
+                    key={opt.value}
                     type="button"
-                    onClick={() => setDecision(opt)}
-                    className={`min-h-[56px] px-4 rounded-lg font-semibold text-sm border-2 transition-colors ${
+                    onClick={() => setDecision(opt.value)}
+                    className={`min-h-[64px] px-4 py-2.5 rounded-lg font-semibold text-sm border-2 transition-colors flex flex-col items-center justify-center gap-0.5 ${
                       selected
-                        ? opt === 'Cleared to proceed'
-                          ? 'bg-blue-700 text-white border-blue-700'
-                          : 'bg-red-700 text-white border-red-700'
+                        ? activeClasses
                         : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
-                    {opt}
+                    <span>{opt.value}</span>
+                    <span
+                      className={`text-xs font-medium ${
+                        selected ? 'text-white/90' : 'text-slate-500'
+                      }`}
+                    >
+                      {opt.sublabel}
+                    </span>
                   </button>
                 );
               })}
@@ -199,9 +278,19 @@ export function DoctorReviewPanel() {
             </button>
             <button
               type="submit"
-              className="min-h-[56px] px-8 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg"
+              className={`min-h-[56px] px-8 text-white font-semibold rounded-lg ${
+                decision === 'Not cleared'
+                  ? 'bg-red-700 hover:bg-red-800'
+                  : decision === 'Needs further evaluation'
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-blue-700 hover:bg-blue-800'
+              }`}
             >
-              Save Doctor Review Decision
+              {decision === 'Not cleared'
+                ? 'Reject Form'
+                : decision === 'Needs further evaluation'
+                  ? 'Save as Pending'
+                  : 'Save Doctor Review Decision'}
             </button>
           </div>
         </form>

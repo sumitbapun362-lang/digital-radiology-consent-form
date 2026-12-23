@@ -29,6 +29,13 @@ import {
   validateStaffSignUp,
 } from './rules';
 import {
+  DEMO_ADULT_PATIENT,
+  DEMO_GUARDIAN_DATA,
+  buildDemoFormAData,
+  buildDemoFormBData,
+  buildDemoFormCData,
+} from '../data/demoSampleData';
+import {
   ConsentSession,
   MRI_IMPLANT_ITEMS,
   MRI_STAFF_ITEMS,
@@ -199,6 +206,26 @@ test('canHandToPatient gates on Doctor review clearance when red alerts exist', 
 
   s.formA.drugAllergies = 'Yes';
   assert.equal(computeSessionStatus(s), 'Awaiting doctor review');
+  assert.equal(canHandToPatient(s).allowed, false);
+
+  s.doctorReview = {
+    reviewerName: 'Dr. Anand Mehta',
+    decision: 'Not cleared',
+    comments: 'Alternative non-contrast study advised.',
+    timestamp: '2026-12-07T09:10:00.000Z',
+    alertSnapshotIds: ['alert-formA-allergy'],
+  };
+  assert.equal(computeSessionStatus(s), 'Rejected');
+  assert.equal(canHandToPatient(s).allowed, false);
+
+  s.doctorReview = {
+    reviewerName: 'Dr. Anand Mehta',
+    decision: 'Needs further evaluation',
+    comments: 'Repeat renal panel and allergy consult needed.',
+    timestamp: '2026-12-07T09:12:00.000Z',
+    alertSnapshotIds: ['alert-formA-allergy'],
+  };
+  assert.equal(computeSessionStatus(s), 'Pending');
   assert.equal(canHandToPatient(s).allowed, false);
 
   s.doctorReview = {
@@ -584,5 +611,63 @@ test('Anesthesia Form C requires Doctor Note before proceeding to patient hand-o
   s.formC.doctorNote = 'Cleared for monitored sedation with 6h NPO.';
   assert.deepEqual(getFormCMissingFields(s.formC), []);
   assert.equal(canHandToPatient(s).allowed, true);
+});
+
+test('Demo sample data builders satisfy all compulsory rules for Form A, Form B, Form C, and surrogate guardian', () => {
+  const base = makeBaseSession();
+
+  // Form A demo fill from completely blank demographics & formA passes all compulsory gates
+  const blankDemo = {
+    uhid: '',
+    billNo: '',
+    name: '',
+    age: '' as const,
+    sex: '' as const,
+    weight: '',
+    contactNo: '',
+    serumCreatinine: '',
+  };
+  const demoA = buildDemoFormAData(blankDemo);
+  assert.deepEqual(validateFormADemographics(demoA.demographics), []);
+  assert.deepEqual(
+    getFormAMissingFields({ demographics: demoA.demographics, formA: demoA.formA }),
+    []
+  );
+  assert.equal(evaluateRedAlerts({ selectedForms: ['A'], demographics: demoA.demographics, formA: demoA.formA, formB: base.formB }).length, 0);
+  // Witness details must NOT be auto-filled in demo sample data
+  assert.equal(demoA.formA.witness1Name, '');
+  assert.equal(demoA.formA.witness1SignatureDataUrl, '');
+  assert.equal(demoA.formA.witness1Timestamp, '');
+  assert.equal(demoA.formA.witness2Name, '');
+  assert.equal(demoA.formA.witness2SignatureDataUrl, '');
+  assert.equal(demoA.formA.witness2Timestamp, '');
+
+  // Form B demo fill passes all compulsory checklist, blocking-staff, and signature checks
+  const demoB = buildDemoFormBData();
+  assert.deepEqual(getFormBMissingFields(demoB), []);
+  assert.equal(evaluateFormBCompletionBlocks(demoB).length, 0);
+  const bSession: ConsentSession = { ...base, selectedForms: ['B'], formB: demoB };
+  assert.equal(canSubmitFormBChecklist(bSession).allowed, true);
+  assert.equal(canHandToPatient(bSession).allowed, true);
+
+  // Form C demo fill passes compulsory Doctor's Note and hand-over checks
+  const demoC = buildDemoFormCData('18-12-2026');
+  assert.deepEqual(getFormCMissingFields(demoC), []);
+  assert.equal(demoC.witnessName, '');
+  assert.equal(demoC.witnessSignatureDataUrl, '');
+  const cSession: ConsentSession = { ...base, selectedForms: ['C'], formC: demoC };
+  assert.equal(canHandToPatient(cSession).allowed, true);
+
+  // Demo adult patient and guardian data satisfy signer validation rules
+  assert.deepEqual(validateFormADemographics(DEMO_ADULT_PATIENT), []);
+  const guardianRule = determineSignerRules(
+    9,
+    false,
+    '',
+    'Aarav Patel',
+    DEMO_GUARDIAN_DATA.guardianName
+  );
+  assert.equal(guardianRule.validationError, null);
+  assert.equal(guardianRule.effectiveSignerName, DEMO_GUARDIAN_DATA.guardianName);
 });
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ConsentSession, FormCData } from '../types/consent';
+import { buildDemoFormCData } from '../data/demoSampleData';
 import { formatDateTimeDDMMYYYY } from '../utils/rules';
 import { SpeechToTextField } from './SpeechToTextField';
 import { TabletPenPad } from './TabletPenPad';
@@ -28,13 +29,25 @@ export function FormCEditor({ session, onChange, disabled = false }: FormCEditor
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="border-b border-slate-200 pb-4 text-center">
-        <p className="text-sm font-bold tracking-wider uppercase text-slate-600">
-          DEPARTMENT OF RADIOLOGY AND IMAGING SCIENCES
-        </p>
-        <h2 className="text-xl font-bold text-slate-900 mt-1">
-          CONSENT FOR ANESTHESIA / ANALGESIA / SEDATION (CONSCIOUS SEDATION FORM)
-        </h2>
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex-1 min-w-[240px] text-center sm:text-left">
+          <p className="text-sm font-bold tracking-wider uppercase text-slate-600">
+            DEPARTMENT OF RADIOLOGY AND IMAGING SCIENCES
+          </p>
+          <h2 className="text-xl font-bold text-slate-900 mt-1">
+            CONSENT FOR ANESTHESIA / ANALGESIA / SEDATION (CONSCIOUS SEDATION FORM)
+          </h2>
+        </div>
+        {!disabled && (
+          <button
+            type="button"
+            data-testid="fill-demo-form-c"
+            onClick={() => onChange(buildDemoFormCData(formC.date))}
+            className="min-h-[48px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-sm rounded-lg whitespace-nowrap"
+          >
+            Fill Demo Sample Data
+          </button>
+        )}
       </div>
 
       {/* Header fields */}
@@ -84,6 +97,7 @@ export function FormCEditor({ session, onChange, disabled = false }: FormCEditor
             disabled={disabled}
             value={formC.referredDoctor}
             onChange={(e) => setField('referredDoctor', e.target.value)}
+            placeholder="e.g. Dr. S. Kulkarni"
             className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
           />
         </div>
@@ -97,6 +111,7 @@ export function FormCEditor({ session, onChange, disabled = false }: FormCEditor
             disabled={disabled}
             value={formC.referredHospitalName}
             onChange={(e) => setField('referredHospitalName', e.target.value)}
+            placeholder="e.g. City Specialty Hospital"
             className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
           />
         </div>
@@ -110,6 +125,7 @@ export function FormCEditor({ session, onChange, disabled = false }: FormCEditor
             disabled={disabled}
             value={formC.studyName}
             onChange={(e) => setField('studyName', e.target.value)}
+            placeholder="e.g. MRI Brain under Conscious Sedation"
             className="w-full min-h-[56px] px-3.5 border border-slate-300 rounded-lg"
           />
         </div>

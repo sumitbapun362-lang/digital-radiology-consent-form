@@ -1,4 +1,4 @@
-export type LanguageCode = 'en' | 'hi' | 'or' | 'te' | 'ta' | 'bn' | 'kn' | 'ml' | 'mr' | 'pa' | 'as';
+export type LanguageCode = 'en' | 'hi' | 'or' | 'te' | 'ta' | 'bn' | 'kn' | 'ml' | 'mr' | 'pa' | 'as' | 'gu';
 
 export type FormId = 'A' | 'B' | 'C';
 
@@ -6,6 +6,8 @@ export type SessionStatus =
   | 'Draft'
   | 'Awaiting patient'
   | 'Awaiting doctor review'
+  | 'Pending'
+  | 'Rejected'
   | 'Signed';
 
 export type SexOption = 'Male' | 'Female' | 'Other';
@@ -189,7 +191,7 @@ export interface ESignatureRecord {
   signerName: string;
   aadhaarLast4?: string;
   mobileMasked?: string;
-  biometricModality?: 'Fingerprint' | 'Facial Biometric';
+  biometricModality?: 'Fingerprint';
   biometricRefId?: string;
   signatureDataUrl?: string;
   signatureSkipped?: boolean;

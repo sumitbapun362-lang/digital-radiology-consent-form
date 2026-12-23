@@ -2,8 +2,9 @@ import React from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CHECKLIST_TRANSLATIONS } from '../i18n/checklistTranslations';
-import { PATIENT_TRANSLATIONS } from '../i18n/translations';
-import { FormId } from '../types/consent';
+import { REVIEW_EXTRA_TRANSLATIONS } from '../i18n/reviewExtraTranslations';
+import { LANGUAGE_OPTIONS, PATIENT_TRANSLATIONS } from '../i18n/translations';
+import { FormId, LanguageCode } from '../types/consent';
 
 interface PatientFormReviewProps {
   formId: FormId;
@@ -15,33 +16,42 @@ interface PatientFormReviewProps {
 
 export function PatientFormReview({
   formId,
-  formIndex,
-  totalForms,
   onBackToVideo,
   onContinue,
 }: PatientFormReviewProps) {
   const { activeSession, updateSession } = useApp();
   if (!activeSession) return null;
 
-  const t = PATIENT_TRANSLATIONS.en;
-  const cl = CHECKLIST_TRANSLATIONS.en;
+  const currentLang: LanguageCode =
+    activeSession.patientLanguage || activeSession.explanation.language || 'en';
+  const langMeta =
+    LANGUAGE_OPTIONS.find((l) => l.code === currentLang) || LANGUAGE_OPTIONS[0];
+  const t = PATIENT_TRANSLATIONS[currentLang] || PATIENT_TRANSLATIONS.en;
+  const cl = CHECKLIST_TRANSLATIONS[currentLang] || CHECKLIST_TRANSLATIONS.en;
+  const extra = REVIEW_EXTRA_TRANSLATIONS[currentLang] || REVIEW_EXTRA_TRANSLATIONS.en;
+
+  const handleLanguageChange = (nextLang: LanguageCode) => {
+    updateSession(activeSession.id, (prev) => ({
+      ...prev,
+      patientLanguage: nextLang,
+      explanation: {
+        ...prev.explanation,
+        language: nextLang,
+      },
+    }));
+  };
 
   const progress = activeSession.patientProgress[formId];
   const acks = progress?.acks || [];
 
-  const videoAckLabel =
-    'I have watched the animated video explanation and understood the procedure and risks.';
-
-  const formBAck2 =
-    t.formB.ackCheck2 ||
-    'I have read the MRI Patient Declaration above, clarified any doubts, and voluntarily consent to undergo the MRI procedure (understanding my right to withdraw consent before the scan).';
+  const formBAck2 = t.formB.ackCheck2 || extra.mriAck2;
 
   const requiredAckLabels: string[] =
     formId === 'A'
-      ? [t.formA.ackCheck1, t.formA.ackCheck2, videoAckLabel]
+      ? [t.formA.ackCheck1, t.formA.ackCheck2, extra.videoAckLabel]
       : formId === 'B'
-        ? [t.formB.ackCheck1, formBAck2, videoAckLabel]
-        : [t.formC.ackCheck1, t.formC.ackCheck2, videoAckLabel];
+        ? [t.formB.ackCheck1, formBAck2, extra.videoAckLabel]
+        : [t.formC.ackCheck1, t.formC.ackCheck2, extra.videoAckLabel];
 
   const allAcked = requiredAckLabels.every((_, idx) => Boolean(acks[idx]));
 
@@ -78,8 +88,7 @@ export function PatientFormReview({
     .replace('{patient}', activeSession.demographics.name);
 
   const mriDeclarationFilled = (
-    t.formB.declarationTemplate ||
-    'I {signer} hereby declare that the {procedure} MRI scan for {patient} (UHID: {uhid}) has been explained to me in a language I understand. Undergoing MRI is voluntary, I have the right to withdraw consent before the examination, and I sign willingly to undergo this procedure.'
+    t.formB.declarationTemplate || extra.mriDeclarationTemplate
   )
     .replace('{signer}', activeSession.signer.signerName || activeSession.demographics.name)
     .replace('{procedure}', activeSession.formB.procedure || 'MRI')
@@ -91,22 +100,50 @@ export function PatientFormReview({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <p className="text-[0.8em] font-semibold uppercase tracking-wider text-blue-700">
-            Form {formId} · Step 2: Consent Form Review (English)
+            {t.ui.formLabel} {formId} · {extra.stepReviewLabel} ({langMeta.englishName})
           </p>
           <h1 className="text-[1.4em] font-bold text-slate-900 mt-0.5">{formTitle}</h1>
         </div>
-        <button
-          type="button"
-          onClick={onBackToVideo}
-          className="min-h-[56px] px-4 border border-slate-300 rounded-lg text-[0.9em] font-medium text-slate-700 inline-flex items-center gap-2"
-        >
-          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-          {t.ui.back}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="consent-review-lang"
+              className="text-[0.85em] font-semibold text-slate-700 whitespace-nowrap"
+            >
+              {extra.languageLabel}
+            </label>
+            <select
+              id="consent-review-lang"
+              data-testid="consent-review-language-select"
+              value={currentLang}
+              onChange={(e) => handleLanguageChange(e.target.value as LanguageCode)}
+              className="min-h-[56px] px-3.5 border border-slate-300 rounded-lg bg-white text-[0.9em] font-medium text-slate-900"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.englishName} ({opt.nativeLabel})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={onBackToVideo}
+            className="min-h-[56px] px-4 border border-slate-300 rounded-lg text-[0.9em] font-medium text-slate-700 inline-flex items-center gap-2"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            {t.ui.back}
+          </button>
+        </div>
       </div>
 
-      {/* Scrollable Consent Text Honouring Zoom */}
-      <div className="max-h-[430px] overflow-y-auto border border-slate-200 rounded-xl p-6 bg-slate-50 space-y-4 leading-relaxed text-[1em] text-slate-900">
+      {/* Scrollable Consent Text Honouring Zoom & Selected Explanation Language */}
+      <div
+        data-testid="consent-review-content"
+        className="max-h-[430px] overflow-y-auto border border-slate-200 rounded-xl p-6 bg-slate-50 space-y-4 leading-relaxed text-[1em] text-slate-900"
+      >
         {formId === 'A' && (
           <>
             <p className="font-semibold">{t.formA.riskIntro}</p>
@@ -139,11 +176,11 @@ export function PatientFormReview({
                 </span>
               </p>
               <p>
-                3. Fasting completed before procedure?{' '}
+                {extra.fastingQuestion}{' '}
                 <span className="font-bold">
                   {activeSession.formA.fastingStatus
                     ? formatAnswer(activeSession.formA.fastingStatus)
-                    : 'Not answered'}
+                    : extra.notAnswered}
                   {activeSession.formA.fastingStatus === 'Yes' &&
                   activeSession.formA.fastingDuration
                     ? ` (${activeSession.formA.fastingDuration})`
@@ -223,7 +260,7 @@ export function PatientFormReview({
             </p>
             <div className="p-4 bg-white border-2 border-blue-200 rounded-lg space-y-2">
               <p className="font-bold text-blue-900">
-                {t.formB.declarationHeading || 'MRI Patient Declaration & Voluntary Consent'}
+                {t.formB.declarationHeading || extra.mriDeclarationHeading}
               </p>
               <p className="text-slate-900">{mriDeclarationFilled}</p>
             </div>
@@ -254,7 +291,29 @@ export function PatientFormReview({
 
       {/* Required Acknowledgement Checkboxes */}
       <div className="space-y-3">
-        <h2 className="text-[1.1em] font-bold text-slate-900">{t.ui.acknowledgementsHeading}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[1.1em] font-bold text-slate-900">{t.ui.acknowledgementsHeading}</h2>
+          <button
+            type="button"
+            data-testid="fill-demo-acks"
+            onClick={() => {
+              const allChecked = requiredAckLabels.map(() => true);
+              updateSession(activeSession.id, (prev) => ({
+                ...prev,
+                patientProgress: {
+                  ...prev.patientProgress,
+                  [formId]: {
+                    ...prev.patientProgress[formId],
+                    acks: allChecked,
+                  },
+                },
+              }));
+            }}
+            className="min-h-[44px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg whitespace-nowrap"
+          >
+            Check All Demo Acknowledgements
+          </button>
+        </div>
         {requiredAckLabels.map((label, idx) => (
           <label
             key={idx}

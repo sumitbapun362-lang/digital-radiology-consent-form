@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_EMAIL_RECIPIENT } from '../data/demoSampleData';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import {
   ConsentSession,
@@ -590,9 +591,19 @@ export function SignedOutputs() {
             </div>
             <form onSubmit={handleSendEmail} className="space-y-4">
               <div>
-                <label htmlFor="sim-email" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Recipient Email Address
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="sim-email" className="block text-sm font-semibold text-slate-700">
+                    Recipient Email Address
+                  </label>
+                  <button
+                    type="button"
+                    data-testid="fill-demo-email"
+                    onClick={() => setEmailAddress(DEMO_EMAIL_RECIPIENT)}
+                    className="min-h-[36px] px-3 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg"
+                  >
+                    Fill Demo Email
+                  </button>
+                </div>
                 <input
                   id="sim-email"
                   type="email"

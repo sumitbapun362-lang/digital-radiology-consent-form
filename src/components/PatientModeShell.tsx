@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Minus, Plus, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { STAFF_PASSWORD_PIN } from '../utils/rules';
 
 interface PatientModeShellProps {
   children: React.ReactNode;
@@ -122,9 +123,22 @@ export function PatientModeShell({ children }: PatientModeShellProps) {
             </p>
             <form onSubmit={handlePinSubmit} className="space-y-4">
               <div>
-                <label htmlFor="staff-exit-pin" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Staff PIN
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="staff-exit-pin" className="block text-sm font-semibold text-slate-700">
+                    Staff PIN
+                  </label>
+                  <button
+                    type="button"
+                    data-testid="fill-demo-exit-pin"
+                    onClick={() => {
+                      setPinInput(STAFF_PASSWORD_PIN);
+                      setPinError('');
+                    }}
+                    className="min-h-[36px] px-3 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-xs rounded-lg"
+                  >
+                    Use Demo PIN (1234)
+                  </button>
+                </div>
                 <input
                   id="staff-exit-pin"
                   type="password"

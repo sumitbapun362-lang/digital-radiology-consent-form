@@ -10,6 +10,7 @@ import {
   MRI_STAFF_ITEMS,
   YesNoAnswer,
 } from '../types/consent';
+import { buildDemoFormBData } from '../data/demoSampleData';
 import { formatDateTimeDDMMYYYY } from '../utils/rules';
 import { TabletPenPad } from './TabletPenPad';
 
@@ -135,9 +136,21 @@ export function FormBEditor({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="border-b border-slate-200 pb-4 text-center">
-        <p className="text-sm font-bold tracking-wider uppercase text-slate-600">RADIOLOGY DEPARTMENT</p>
-        <h2 className="text-xl font-bold text-slate-900 mt-1">MRI SAFETY CHECKLIST</h2>
+      <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex-1 min-w-[240px] text-center sm:text-left">
+          <p className="text-sm font-bold tracking-wider uppercase text-slate-600">RADIOLOGY DEPARTMENT</p>
+          <h2 className="text-xl font-bold text-slate-900 mt-1">MRI SAFETY CHECKLIST</h2>
+        </div>
+        {!disabled && (
+          <button
+            type="button"
+            data-testid="fill-demo-form-b"
+            onClick={() => onChange(buildDemoFormBData())}
+            className="min-h-[48px] px-4 bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-800 font-semibold text-sm rounded-lg whitespace-nowrap"
+          >
+            Fill Demo Sample Data
+          </button>
+        )}
       </div>
 
       {/* Patient Details */}
@@ -309,7 +322,7 @@ export function FormBEditor({
         </p>
         <p>
           Once <span className="font-semibold">Procedure *</span>, all MRI Safety Checklist items, and Technician verification &amp; signature are completed, tap{' '}
-          <span className="font-semibold">Next: Video Hand-Over</span> above to play the MRI explanation video in the patient&apos;s language, complete the MRI Patient Declaration, and capture e-Signature.
+          <span className="font-semibold">Next Page</span> below to play the MRI explanation video in the patient&apos;s language, complete the MRI Patient Declaration, and capture e-Signature.
         </p>
       </div>
     </div>

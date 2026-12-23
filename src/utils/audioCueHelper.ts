@@ -12,6 +12,7 @@ export const LANGUAGE_SPEECH_NAMES: Record<LanguageCode, string> = {
   mr: 'Marathi',
   pa: 'Punjabi',
   as: 'Assamese',
+  gu: 'Gujarati',
 };
 
 // Sarvam AI uses `od-IN` for Odia (whereas BCP-47/HTML uses `or` / `or-IN`).
@@ -27,6 +28,7 @@ export const SARVAM_LANG_CODES: Record<LanguageCode, string> = {
   mr: 'mr-IN',
   pa: 'pa-IN',
   as: 'as-IN',
+  gu: 'gu-IN',
 };
 
 // AI4Bharat IndicTrans2 uses FLORES-200 script-qualified codes.
@@ -42,6 +44,7 @@ export const INDICTRANS2_LANG_CODES: Record<LanguageCode, string> = {
   mr: 'mar_Deva',
   pa: 'pan_Guru',
   as: 'asm_Beng',
+  gu: 'guj_Gujr',
 };
 
 export function getSarvamLangCode(lang: LanguageCode): string {

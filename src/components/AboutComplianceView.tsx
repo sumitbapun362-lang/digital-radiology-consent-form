@@ -30,7 +30,7 @@ export function AboutComplianceView() {
           <div className="p-5 bg-slate-50 border border-slate-200 rounded-lg">
             <h2 className="text-lg font-bold text-slate-900 mb-2">Multilingual Video Translation Notice</h2>
             <p className="text-slate-700">
-              Animated explainer video translations (Hindi, Odia, Telugu, Tamil, Kannada, Malayalam, Marathi, Punjabi, and Assamese) in this prototype are drafts and must be reviewed by qualified medical translators before clinical use. All forms and interface controls remain in English.
+              Animated explainer video translations (Hindi, Odia, Telugu, Tamil, Bengali, Kannada, Malayalam, Marathi, Punjabi, Assamese, and Gujarati) in this prototype are drafts and must be reviewed by qualified medical translators before clinical use. All forms and interface controls remain in English.
             </p>
           </div>
 

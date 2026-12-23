@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eraser, PenTool } from 'lucide-react';
+import { Eraser, PenTool, Sparkles } from 'lucide-react';
+import { generateDemoPenSignatureDataUrl } from '../data/demoSampleData';
 
 interface TabletPenPadProps {
   id: string;
@@ -11,6 +12,7 @@ interface TabletPenPadProps {
   timestampDisplay?: string;
   heightClass?: string;
   hideClearButton?: boolean;
+  hideDemoFillButton?: boolean;
 }
 
 export function TabletPenPad({
@@ -23,6 +25,7 @@ export function TabletPenPad({
   timestampDisplay,
   heightClass = 'h-32',
   hideClearButton = false,
+  hideDemoFillButton = false,
 }: TabletPenPadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -114,20 +117,39 @@ export function TabletPenPad({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={id} className="block text-sm font-semibold text-slate-700">
           {label}
         </label>
-        {!disabled && !hideClearButton && (
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={!hasStroke}
-            className="min-h-[56px] px-4 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1.5"
-          >
-            <Eraser className="w-4 h-4" aria-hidden="true" />
-            Clear Pen Sign
-          </button>
+        {!disabled && (!hideDemoFillButton || !hideClearButton) && (
+          <div className="flex items-center gap-2">
+            {!hideDemoFillButton && (
+              <button
+                type="button"
+                data-testid={`fill-demo-sign-${id}`}
+                onClick={() => {
+                  const demoUrl = generateDemoPenSignatureDataUrl();
+                  setHasStroke(true);
+                  onChange(demoUrl);
+                }}
+                className="min-h-[44px] px-3.5 bg-blue-50 hover:bg-blue-100 border border-blue-300 rounded-lg text-xs font-semibold text-blue-800 inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                Fill Demo Sign
+              </button>
+            )}
+            {!hideClearButton && (
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={!hasStroke}
+                className="min-h-[44px] px-3.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 inline-flex items-center gap-1.5"
+              >
+                <Eraser className="w-4 h-4" aria-hidden="true" />
+                Clear Pen Sign
+              </button>
+            )}
+          </div>
         )}
       </div>
 

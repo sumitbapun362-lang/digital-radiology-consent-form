@@ -7,8 +7,9 @@ export function PatientSummaryScreen() {
   const { activeSession, navigateTo, setActiveFormIndex, setActivePatientSubStep } = useApp();
   if (!activeSession) return null;
 
-  const t = PATIENT_TRANSLATIONS.en;
-  const videoLangObj = LANGUAGE_OPTIONS.find((l) => l.code === activeSession.patientLanguage);
+  const currentLang = activeSession.patientLanguage || activeSession.explanation.language || 'en';
+  const t = PATIENT_TRANSLATIONS[currentLang] || PATIENT_TRANSLATIONS.en;
+  const videoLangObj = LANGUAGE_OPTIONS.find((l) => l.code === currentLang);
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-6 max-w-4xl mx-auto">

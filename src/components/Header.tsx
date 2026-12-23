@@ -65,17 +65,6 @@ export function Header({ onOpenAlertConfig }: HeaderProps) {
         </button>
         <button
           type="button"
-          onClick={() => navigateTo('about', null)}
-          className={`min-h-[56px] px-1.5 xl:px-2 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-            activeScreen === 'about'
-              ? 'border-blue-700 text-blue-700 font-semibold'
-              : 'border-transparent hover:text-slate-900'
-          }`}
-        >
-          About
-        </button>
-        <button
-          type="button"
           onClick={logoutStaff}
           className="min-h-[56px] px-1.5 xl:px-2 whitespace-nowrap shrink-0 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition-colors"
         >

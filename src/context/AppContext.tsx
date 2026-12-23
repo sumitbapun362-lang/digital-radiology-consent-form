@@ -267,9 +267,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createSession = (session: ConsentSession) => {
-    setSessions((prev) => [session, ...prev]);
-    setActiveSessionId(session.id);
-    setActiveScreen('session_clinical');
+    const computedStatus = computeSessionStatus(session, redAlertConfig);
+    const finalSession: ConsentSession = { ...session, status: computedStatus };
+    setSessions((prev) => [finalSession, ...prev]);
+    setActiveSessionId(finalSession.id);
+    setActiveScreen(
+      computedStatus === 'Awaiting doctor review' ? 'doctor_review' : 'session_clinical'
+    );
   };
 
   const updateSession = (
